@@ -1,1 +1,12 @@
 venv
+.venv
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.streamlit/secrets.toml
+.vercel/
+.DS_Store
+.ipynb_checkpoints/
+reports/embeddings_*.npy
+data/ml-latest-small/

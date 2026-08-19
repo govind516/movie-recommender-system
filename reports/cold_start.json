@@ -1,0 +1,44 @@
+{
+  "k": 10,
+  "alpha": 0.5,
+  "pop_w": 0.3,
+  "buckets": [
+    {
+      "bucket": "11-20",
+      "users": 53,
+      "min_history": 11,
+      "max_history": 20,
+      "popularity_hitrate": 0.07547169811320754,
+      "popularity_ndcg": 0.037910395601618165,
+      "popularity_recall": 0.07547169811320754,
+      "content_hitrate": 0.05660377358490566,
+      "content_ndcg": 0.03889823229518586,
+      "content_recall": 0.05660377358490566,
+      "svd_hitrate": 0.09433962264150944,
+      "svd_ndcg": 0.04131208529134633,
+      "svd_recall": 0.09433962264150944,
+      "hybrid_hitrate": 0.16981132075471697,
+      "hybrid_ndcg": 0.10780664531034272,
+      "hybrid_recall": 0.16981132075471697
+    },
+    {
+      "bucket": "21+",
+      "users": 298,
+      "min_history": 21,
+      "max_history": 1000000000,
+      "popularity_hitrate": 0.050335570469798654,
+      "popularity_ndcg": 0.023688562129632666,
+      "popularity_recall": 0.050335570469798654,
+      "content_hitrate": 0.020134228187919462,
+      "content_ndcg": 0.011159785916280461,
+      "content_recall": 0.020134228187919462,
+      "svd_hitrate": 0.08053691275167785,
+      "svd_ndcg": 0.03606278180573853,
+      "svd_recall": 0.08053691275167785,
+      "hybrid_hitrate": 0.07046979865771812,
+      "hybrid_ndcg": 0.033632718073943656,
+      "hybrid_recall": 0.07046979865771812
+    }
+  ],
+  "min_bucket_users": 20
+}

@@ -1,0 +1,78 @@
+{
+  "config": {
+    "n_factors": 50,
+    "k": 10,
+    "alpha": 0.5,
+    "pop_w": 0.3,
+    "min_train": 3,
+    "max_users": 0,
+    "seed": 42,
+    "relevance_threshold": 4.0,
+    "full_catalog": true,
+    "negative_sampling": false,
+    "protocol": "per-user-temporal",
+    "train_size": 68974,
+    "val_size": 610,
+    "test_size": 610,
+    "eligible_users": 610,
+    "catalog_size": 3527,
+    "evaluated_users": 356,
+    "excluded": {
+      "below_min_history": 0,
+      "insufficient_tail": 0
+    }
+  },
+  "models": {
+    "popularity": {
+      "precision": 0.0053370786516853935,
+      "recall": 0.05337078651685393,
+      "ndcg": 0.025473153037967124,
+      "hitrate": 0.05337078651685393,
+      "coverage": 0.015310462149135243,
+      "diversity": 0.9749133755700704,
+      "novelty": 0.07506112989247297,
+      "_users": 356
+    },
+    "content": {
+      "precision": 0.0028089887640449437,
+      "recall": 0.028089887640449437,
+      "ndcg": 0.017941636277237154,
+      "hitrate": 0.028089887640449437,
+      "coverage": 0.22767224269917777,
+      "diversity": 0.9130514183094647,
+      "novelty": 0.42153434795485023,
+      "_users": 356
+    },
+    "svd": {
+      "precision": 0.008707865168539327,
+      "recall": 0.08707865168539326,
+      "ndcg": 0.037584011735857514,
+      "hitrate": 0.08707865168539326,
+      "coverage": 0.1423305925715906,
+      "diversity": 0.9766521045326967,
+      "novelty": 0.267235145132869,
+      "_users": 356
+    },
+    "hybrid": {
+      "precision": 0.008146067415730339,
+      "recall": 0.08146067415730338,
+      "ndcg": 0.04264678899040131,
+      "hitrate": 0.08146067415730338,
+      "coverage": 0.11426141196484264,
+      "diversity": 0.9528951974949103,
+      "novelty": 0.19743067564206446,
+      "_users": 356
+    }
+  },
+  "rating": {
+    "n": 354,
+    "svd": {
+      "rmse": 0.9203514552168724,
+      "mae": 0.753457014607717
+    },
+    "item_mean": {
+      "rmse": 0.9449095003676816,
+      "mae": 0.781263186071298
+    }
+  }
+}

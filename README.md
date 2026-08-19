@@ -1,71 +1,116 @@
 # Movie Recommender System
 
-![Movie Recommender System](https://github.com/user-attachments/assets/0182c169-09d0-441e-9f6f-da6a649e20c5)
+A production-grade **hybrid recommender** (content-based + collaborative filtering + popularity)
+for movies, with a deployed Streamlit UI. **Live:** [movie-recommender-system-j87x.onrender.com](https://movie-recommender-system-j87x.onrender.com/)
 
-A Streamlit-based movie recommender system that suggests movies based on user preferences. The app uses a similarity matrix to find recommendations based on cosine similarity.
+Built on the **TMDB 5000 Movies** catalog joined with **MovieLens latest-small** user ratings.
 
-## Live Demo
+---
 
-You can view the live application [here](https://movie-recommender-system-j87x.onrender.com/).
+## How it works
 
-## Features
+```
+                            ┌──────────────────────────────┐
+ TMDB metadata ───────────▶ │  TF-IDF over overview/genres │  content similarity
+ (overview/genres/          │  /keywords/cast/crew (+stem) │  (top-K neighbors)
+  keywords/cast/crew)       └──────────────────────────────┘
+                                                                            ┌──▶ "Because you picked…"  (top-K, α blend)
+                            ┌──────────────────────────────┐                │
+ MovieLens ratings ───────▶ │  TruncatedSVD (50 factors)   │───────────────┤
+ (user-item matrix)         │  latent item factors         │  CF similarity  │  score = α·CF + (1−α)·content + popularity
+                            │  item bias, global mean      │  + user fold-in │
+                            └──────────────────────────────┘                │
+                                                                            └──▶ "Personalize" (fold-in ranking)
+                                                                                  └ rank by latent interaction u·fᵢ
+```
 
-- Movie recommendations based on user-selected titles.
-- Displays movie posters and titles for easy identification.
-- Built using Streamlit, Pandas, and Scikit-learn.
+All heavy computation happens **at build time** into ~5 MB `artifacts/*.pkl`; the deployed app
+only needs numpy/pandas. Runtime fallbacks: unknown movie → empty result; no neighbors →
+popularity; sparse profile → adaptive α (content + popularity dominate).
 
-## Project Explanation
+## Tech stack
 
-This Movie Recommender System utilizes the [TMDB 5000 Movies Dataset](https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata) to deliver personalized movie recommendations. The project implements a **bag-of-words model** to analyze and predict movie similarities based on multiple features such as:
+| Layer | Tool |
+|---|---|
+| Language | Python 3.11 (`runtime.txt`) |
+| UI | Streamlit 1.61 (`app/main.py`) |
+| Build/ML | scikit-learn (TF-IDF, TruncatedSVD, cosine), NLTK stemming |
+| Data | pandas / numpy / scipy |
+| Deployment | Render (Streamlit) — CI via GitHub Actions |
 
-- **Overview**: Each movie's description is leveraged to capture its core themes and narratives.
-- **Genres**: The genres of the movies help categorize and filter recommendations based on user preferences.
-- **Keywords**: Specific keywords associated with each movie enhance the model's ability to find relevant matches.
-- **Cast and Crew**: Information about the cast and crew is included to consider actors and directors as factors in movie similarity.
+## Datasets & coverage
 
-### Methodology
+| Source | Content | Size |
+|---|---|---|
+| TMDB 5000 (Kaggle) | metadata: overview, genres, keywords, cast, crew | 4,806 movies |
+| MovieLens latest-small | real user ratings (0.5–5.0) | 9,742 movies, 100,836 ratings |
 
-1. **Data Preparation**:
-   - The dataset is preprocessed to extract relevant information from each of the aforementioned features.
-   - The extracted text data undergoes **stemming**, which reduces words to their base or root form, thereby normalizing variations of words (e.g., "running" becomes "run").
+After joining via `links.csv`: **3,535 matched movies (73.5%)**, 70,194 ratings used after
+filtering users with ≥5 ratings — **69.6% of all MovieLens ratings** are in the matched catalog.
+Full counts are recorded in `artifacts/metadata.json`.
 
-2. **Vectorization**:
-   - Following stemming, the textual data is converted into numerical format through the **bag-of-words model**. This method transforms the text into a matrix of token counts, allowing for mathematical operations to identify similarities.
-  
-3. **Cosine Similarity**:
-   - Once vectorized, the similarity between movies is calculated using **cosine similarity**. This metric determines how similar two movies are based on their feature vectors, enabling the recommendation of movies with the highest similarity scores to the user-selected movie.
+## Evaluation
 
-### Conclusion
+Leakage-safe protocol (`recsys/` + `scripts/`): per-user **temporal holdout** (primary) and
+random 3-way split (secondary); SVD fit on training only; user fold-in on training only;
+ranking scored over the **full catalog with no negative sampling**. Hyperparameters (α, popularity
+weight) tuned on validation; final models scored once on the untouched test split.
 
-By utilizing the TMDB dataset and employing techniques such as stemming, vectorization using the bag-of-words model, and cosine similarity, this project efficiently generates movie recommendations that are tailored to user preferences, ensuring an engaging and personalized movie-watching experience.
+| Protocol | Best model | NDCG@10 | HR@10 | R@10 | P@10 |
+|---|---|---|---|---|---|
+| Random split (536 users) | **hybrid** (α=0.5) | **0.122** | **0.431** | 0.131 | 0.062 |
+| Per-user temporal (356 users) | **hybrid** (α=0.5) | **0.043** | **0.081** | 0.082 | 0.008 |
+| Rating prediction | SVD RMSE 0.920 vs item-mean 0.948 | | | | |
 
-## Installation
+**Key finding:** ranking by the SVD latent interaction term `u·fᵢ` gives HR@10 ≈ 0.50; ranking by
+raw predicted rating `μ + bᵢ + u·fᵢ` gives ≈ 0.003 (per-item bias dominates). Prediction and
+ranking are separate objectives — the app ranks by interaction, shows predicted rating as display.
 
-1. **Clone the Repository**
+**Experiments (evidence in `reports/*.json`):**
+- LightGBM learning-to-rank — **rejected** (NDCG 0.019 vs hybrid 0.084)
+- Sentence-BERT content vectors — **rejected** (HR@10 0.007 vs TF-IDF 0.021)
+- Stemming — kept (marginal); SVD 20/50/100 factors — 50 kept; α default **0.5, pop-w 0.3**
 
-   ```bash
-   git clone https://github.com/govind516/movie-recommender-system.git
-   cd movie-recommender-system
+## Setup
 
-2. **Install Dependencies**
+```bash
+python3.11 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt          # app runtime
+pip install -r requirements-dev.txt      # build + experiments (adds sklearn, torch…)
 
-   ```bash
-   pip install -r requirements.txt
+python build_data.py                     # rebuild artifacts/ from data/ (optional)
+python -m app.validate                   # validate artifacts
+pytest                                   # 13 tests
+streamlit run app/main.py                # run the app
+```
 
-## Running the Application Locally
+TMDB posters: set `TMDB_API_KEY` env var or `.streamlit/secrets.toml` (see
+`.streamlit/secrets.toml.example`). Set `MOVIE_ARTIFACTS_DIR` to override the artifacts dir.
 
-1. **Prepare Your Data Files**
+## Repo structure
 
-   Ensure you have the necessary data files in the project directory:
-   - movies.pkl
-   - similarity_matrix.pkl
+```
+app/                  Streamlit UI (main.py) + core logic (recommender.py) + validation (validate.py)
+artifacts/            Trained top-K artifacts + metadata.json manifest (committed)
+recsys/               Reusable leakage-safe evaluation package (splits, metrics, runner)
+scripts/              Experiments + notebook generator (tune, eval, cold-start, LTR, SBERT, ablations)
+notebooks/            recommender_system.ipynb (EDA + walkthrough)
+reports/              JSON results for every experiment (embeddings .npy gitignored)
+data/                 Raw TMDB CSVs + MovieLens latest-small (ml-latest-small not committed)
+tests/                pytest suite
+build_data.py         Training pipeline: data/ -> artifacts/
+.github/workflows/ci.yml   install → pytest → artifact validation → smoke test (no retrain)
+```
 
-2. **Run the Streamlit App**
+## CI / CD
 
-   ```bash
-   streamlit run app.py
+- **CI (GitHub Actions):** Python 3.11 → `pip install` → `pytest` → `python -m app.validate` →
+  Streamlit smoke test. Artifacts are committed; CI never retrains.
+- **Deploy:** push to `main` auto-deploys on Render (Python 3.11 via `runtime.txt`).
+  Render start command: `streamlit run app/main.py`.
 
-3. **Access the App**
-   
-   ```bash
-   http://localhost:8501/
+## Limitations
+
+- MovieLens latest-small is small (610 users); larger variants would strengthen CF.
+- Brand-new movies (no ratings) rely on content + popularity only.
+- Artifacts are pickled per model version; bump `model_version` in `metadata.json` on rebuilds.
