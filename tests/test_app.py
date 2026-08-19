@@ -171,3 +171,15 @@ def test_app_profile_flow():
     assert any(b.label == "Get personalized recommendations" for b in at.button)
     at.button[-1].click().run()
     assert not at.exception, at.exception
+
+
+def test_get_api_key_no_secrets():
+    """get_api_key should gracefully handle missing secrets.toml (CI environment)."""
+    pytest.importorskip("streamlit.testing.v1")
+    from unittest.mock import patch
+
+    with patch("app.main.st.secrets", new_callable=lambda: {"get": lambda k, d: (_ for _ in ()).throw(KeyError())}):
+        # Simulate CI: no secrets.toml and no TMDB_API_KEY env var
+        with patch.dict("os.environ", {}, clear=True):
+            from app.main import get_api_key
+            assert get_api_key() == ""

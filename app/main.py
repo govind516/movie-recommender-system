@@ -103,7 +103,10 @@ def fetch_posters(movie_ids):
 def get_api_key():
     key = os.environ.get("TMDB_API_KEY")
     if not key:
-        key = st.secrets.get("TMDB_API_KEY", "")
+        try:
+            key = st.secrets.get("TMDB_API_KEY", "")
+        except Exception:
+            key = ""
     return key
 
 
