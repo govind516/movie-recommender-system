@@ -5,6 +5,9 @@ for movies, with a deployed Streamlit UI. **Live:** [movie-recommender-system-j8
 
 Built on the **TMDB 5000 Movies** catalog joined with **MovieLens latest-small** user ratings.
 
+**UI:** searchable movie picker with genre filters, one-click taste profiles, poster grid with
+explainable "why this match" reasons, and model details in the sidebar.
+
 ---
 
 ## How it works

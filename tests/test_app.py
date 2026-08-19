@@ -144,3 +144,30 @@ def test_app_script_runs():
     at.run()
     assert not at.exception, at.exception
     assert len(at.tabs) == 2
+
+
+def test_app_movie_recommend_flow():
+    """Pick a movie and trigger recommendations through the UI."""
+    pytest.importorskip("streamlit.testing.v1")
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file(os.path.join(ROOT, "app", "main.py"), default_timeout=60)
+    at.run()
+    at.selectbox[0].set_value("Inception")
+    at.button[0].click().run()
+    assert not at.exception, at.exception
+
+
+def test_app_profile_flow():
+    """Load a quick-start profile and request personalized recommendations."""
+    pytest.importorskip("streamlit.testing.v1")
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file(os.path.join(ROOT, "app", "main.py"), default_timeout=60)
+    at.run()
+    at.pills[1].set_value("Sci-fi epic")
+    at.run()
+    assert not at.exception, at.exception
+    assert any(b.label == "Get personalized recommendations" for b in at.button)
+    at.button[-1].click().run()
+    assert not at.exception, at.exception

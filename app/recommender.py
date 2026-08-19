@@ -53,8 +53,10 @@ def get_movie_index(movies, title):
 
 def _row(movies, index):
     row = movies.iloc[index]
+    year = row.get("year")
     return {
         "title": row["title"],
+        "year": int(year) if year is not None and year == year else None,
         "overview": row["overview"],
         "genres": row["genres"],
         "vote_average": row["vote_average"],
